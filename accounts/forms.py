@@ -11,9 +11,9 @@ class StyledFormMixin:
     """Apply consistent Tailwind input classes across form fields."""
 
     base_input_class = (
-        'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 '
-        'placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-4 '
-        'focus:ring-indigo-500/10 transition'
+        'w-full rounded-xl border border-[#E6D7CC] bg-[#FFFDF9] px-3.5 py-2.5 text-sm text-stone-900 '
+        'placeholder:text-stone-400 focus:border-[#9F1239] focus:outline-none focus:ring-4 '
+        'focus:ring-[#9F1239]/10 transition'
     )
 
     def _style_fields(self):
@@ -24,9 +24,9 @@ class StyledFormMixin:
             existing = widget.attrs.get('class', '')
             if isinstance(widget, forms.FileInput):
                 widget.attrs['class'] = (
-                    f'{existing} block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg '
-                    'file:border-0 file:bg-slate-100 file:px-3.5 file:py-2 file:text-xs '
-                    'file:font-semibold file:text-slate-700 hover:file:bg-slate-200 cursor-pointer'
+                    f'{existing} block w-full text-sm text-stone-600 file:mr-4 file:rounded-lg '
+                    'file:border-0 file:bg-[#F5ECE4] file:px-3.5 file:py-2 file:text-xs '
+                    'file:font-semibold file:text-[#4C0519] hover:file:bg-[#EADBD0] cursor-pointer'
                 ).strip()
             else:
                 widget.attrs['class'] = f'{existing} {self.base_input_class}'.strip()

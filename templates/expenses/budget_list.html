@@ -6,13 +6,13 @@
 {% block content %}
 <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
   <form method="get" class="flex items-center gap-2">
-    <label for="month-picker" class="text-xs font-medium text-slate-600">Viewing month:</label>
+    <label for="month-picker" class="text-xs font-medium text-stone-600">Viewing month:</label>
     <input id="month-picker" type="month" name="month" value="{{ selected_month_str }}"
            onchange="this.form.submit()"
-           class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none">
+           class="rounded-xl border border-[#E6D7CC] bg-[#FFFDF9] px-3 py-1.5 text-xs text-stone-800 focus:border-[#9F1239] focus:outline-none">
   </form>
   <a href="{% url 'expenses:monthly_report_csv' %}?month={{ selected_month_str }}"
-     class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3.5 py-2 transition">
+     class="inline-flex items-center gap-1.5 rounded-xl border border-[#E6D7CC] bg-[#FFFDF9] hover:bg-[#F5ECE4] text-stone-700 text-xs font-medium px-3.5 py-2 transition">
     <i data-lucide="download" class="w-3.5 h-3.5"></i> Export {{ selected_month|date:"M Y" }} CSV
   </a>
 </div>
@@ -20,22 +20,22 @@
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
   <!-- Budget Cards -->
   <div class="lg:col-span-7 space-y-4">
-    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 flex items-center justify-between">
+    <div class="bg-[#FFFDF9] rounded-2xl border border-[#E6D7CC] p-5 flex items-center justify-between">
       <div>
-        <p class="text-xs font-medium text-slate-500">Your Total Spend in {{ selected_month|date:"F Y" }}</p>
-        <p class="mt-1 text-2xl font-bold tabular-nums text-slate-900">{{ total_month_spent|money:currency_symbol }}</p>
+        <p class="text-xs font-medium text-stone-500">Your Total Spend in {{ selected_month|date:"F Y" }}</p>
+        <p class="mt-1 text-2xl font-bold tabular-nums text-stone-900">{{ total_month_spent|money:currency_symbol }}</p>
       </div>
-      <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+      <div class="w-10 h-10 rounded-xl bg-rose-50 text-[#9F1239] flex items-center justify-center">
         <i data-lucide="wallet" class="w-5 h-5"></i>
       </div>
     </div>
 
     {% for card in budget_cards %}
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
+      <div class="bg-[#FFFDF9] rounded-2xl border border-[#E6D7CC] shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
         <div class="flex items-start justify-between gap-3">
           <div>
-            <h3 class="text-sm font-semibold text-slate-900">{{ card.budget.get_category_display }}</h3>
-            <p class="text-xs text-slate-500 mt-0.5">
+            <h3 class="text-sm font-semibold text-stone-900">{{ card.budget.get_category_display }}</h3>
+            <p class="text-xs text-stone-500 mt-0.5">
               {{ card.spent|money:currency_symbol }} spent of {{ card.budget.amount|money:currency_symbol }}
             </p>
           </div>
@@ -45,15 +45,15 @@
             </span>
             <form method="post" action="{% url 'expenses:budget_delete' card.budget.id %}">
               {% csrf_token %}
-              <button type="submit" class="p-1 text-slate-400 hover:text-rose-600" title="Delete budget">
+              <button type="submit" class="p-1 text-stone-400 hover:text-rose-600" title="Delete budget">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </form>
           </div>
         </div>
 
-        <div class="mt-3 w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
-          <div class="h-full rounded-full transition-all {% if card.is_over %}bg-rose-500{% elif card.raw_pct >= 80 %}bg-amber-500{% else %}bg-indigo-600{% endif %}"
+        <div class="mt-3 w-full h-2.5 rounded-full bg-[#F5ECE4] overflow-hidden">
+          <div class="h-full rounded-full transition-all {% if card.is_over %}bg-rose-500{% elif card.raw_pct >= 80 %}bg-amber-500{% else %}bg-[#9F1239]{% endif %}"
                style="width: {{ card.bar_pct }}%"></div>
         </div>
 
@@ -63,39 +63,39 @@
           {% else %}
             <span class="text-rose-600 font-medium tabular-nums">{{ card.remaining|abs_money:currency_symbol }} over budget</span>
           {% endif %}
-          <span class="text-slate-400">{{ selected_month|date:"M Y" }}</span>
+          <span class="text-stone-400">{{ selected_month|date:"M Y" }}</span>
         </div>
       </div>
     {% empty %}
-      <div class="bg-white rounded-2xl border border-dashed border-slate-200 p-10 text-center">
-        <p class="text-sm font-medium text-slate-800">No budgets set for {{ selected_month|date:"F Y" }}</p>
-        <p class="mt-1 text-xs text-slate-500">Set an overall or category budget on the right to track utilization.</p>
+      <div class="bg-[#FFFDF9] rounded-2xl border border-dashed border-[#E6D7CC] p-10 text-center">
+        <p class="text-sm font-medium text-stone-800">No budgets set for {{ selected_month|date:"F Y" }}</p>
+        <p class="mt-1 text-xs text-stone-500">Set an overall or category budget on the right to track utilization.</p>
       </div>
     {% endfor %}
   </div>
 
   <!-- Set / Update Budget Form -->
   <div class="lg:col-span-5">
-    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-6">
-      <h2 class="text-sm font-semibold text-slate-900">Set or Update Monthly Budget</h2>
-      <p class="text-xs text-slate-500 mt-0.5">Track your personal share of expenses against monthly targets.</p>
+    <div class="bg-[#FFFDF9] rounded-2xl border border-[#E6D7CC] shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-6">
+      <h2 class="text-sm font-semibold text-stone-900">Set or Update Monthly Budget</h2>
+      <p class="text-xs text-stone-500 mt-0.5">Track your personal share of expenses against monthly targets.</p>
 
       <form method="post" class="mt-5 space-y-4">
         {% csrf_token %}
         <div>
-          <label for="{{ form.month_input.id_for_label }}" class="block text-xs font-medium text-slate-700 mb-1.5">Month</label>
+          <label for="{{ form.month_input.id_for_label }}" class="block text-xs font-medium text-stone-700 mb-1.5">Month</label>
           {{ form.month_input }}
         </div>
         <div>
-          <label for="{{ form.category.id_for_label }}" class="block text-xs font-medium text-slate-700 mb-1.5">Category</label>
+          <label for="{{ form.category.id_for_label }}" class="block text-xs font-medium text-stone-700 mb-1.5">Category</label>
           {{ form.category }}
         </div>
         <div>
-          <label for="{{ form.amount.id_for_label }}" class="block text-xs font-medium text-slate-700 mb-1.5">Budget limit ({{ currency_symbol }})</label>
+          <label for="{{ form.amount.id_for_label }}" class="block text-xs font-medium text-stone-700 mb-1.5">Budget limit ({{ currency_symbol }})</label>
           {{ form.amount }}
           {% if form.amount.errors %}<p class="mt-1 text-xs text-rose-600">{{ form.amount.errors.0 }}</p>{% endif %}
         </div>
-        <button type="submit" class="w-full rounded-xl bg-[#0B1120] hover:bg-slate-800 text-white text-xs font-medium py-2.5 transition">
+        <button type="submit" class="w-full rounded-xl bg-[#4C0519] hover:bg-[#6B0F2B] text-white text-xs font-medium py-2.5 transition">
           Save Budget
         </button>
       </form>

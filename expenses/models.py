@@ -25,7 +25,7 @@ class ExpenseCategory(models.TextChoices):
 CATEGORY_META = {
     ExpenseCategory.FOOD_DRINKS: {'icon': 'utensils', 'color': '#F97316', 'bg': 'bg-orange-50 text-orange-600 border-orange-200'},
     ExpenseCategory.GROCERIES: {'icon': 'shopping-cart', 'color': '#10B981', 'bg': 'bg-emerald-50 text-emerald-600 border-emerald-200'},
-    ExpenseCategory.RENT: {'icon': 'home', 'color': '#6366F1', 'bg': 'bg-indigo-50 text-indigo-600 border-indigo-200'},
+    ExpenseCategory.RENT: {'icon': 'home', 'color': '#9F1239', 'bg': 'bg-rose-50 text-rose-700 border-rose-200'},
     ExpenseCategory.TRANSPORTATION: {'icon': 'car', 'color': '#0EA5E9', 'bg': 'bg-sky-50 text-sky-600 border-sky-200'},
     ExpenseCategory.SHOPPING: {'icon': 'shopping-bag', 'color': '#EC4899', 'bg': 'bg-pink-50 text-pink-600 border-pink-200'},
     ExpenseCategory.ENTERTAINMENT: {'icon': 'film', 'color': '#8B5CF6', 'bg': 'bg-violet-50 text-violet-600 border-violet-200'},

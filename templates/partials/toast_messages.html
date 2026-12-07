@@ -2,8 +2,8 @@
   <div class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
     {% for message in messages %}
       <div data-toast
-           class="toast-enter pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg shadow-slate-900/5 bg-white {% if 'error' in message.tags %}border-rose-200{% elif 'success' in message.tags %}border-emerald-200{% elif 'warning' in message.tags %}border-amber-200{% else %}border-slate-200{% endif %}">
-        <span class="mt-0.5 shrink-0 {% if 'error' in message.tags %}text-rose-600{% elif 'success' in message.tags %}text-emerald-600{% elif 'warning' in message.tags %}text-amber-600{% else %}text-indigo-600{% endif %}">
+           class="toast-enter pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg shadow-[#4C0519]/5 bg-[#FFFDF9] {% if 'error' in message.tags %}border-rose-300{% elif 'success' in message.tags %}border-emerald-200{% elif 'warning' in message.tags %}border-amber-200{% else %}border-[#E6D7CC]{% endif %}">
+        <span class="mt-0.5 shrink-0 {% if 'error' in message.tags %}text-rose-600{% elif 'success' in message.tags %}text-emerald-600{% elif 'warning' in message.tags %}text-amber-600{% else %}text-[#9F1239]{% endif %}">
           {% if 'error' in message.tags %}
             <i data-lucide="alert-circle" class="w-4 h-4"></i>
           {% elif 'success' in message.tags %}
@@ -12,8 +12,8 @@
             <i data-lucide="info" class="w-4 h-4"></i>
           {% endif %}
         </span>
-        <p class="text-xs font-medium text-slate-800 flex-1 leading-relaxed">{{ message }}</p>
-        <button type="button" data-toast-close class="text-slate-400 hover:text-slate-600 shrink-0">
+        <p class="text-xs font-medium text-stone-800 flex-1 leading-relaxed">{{ message }}</p>
+        <button type="button" data-toast-close class="text-stone-400 hover:text-stone-600 shrink-0">
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
       </div>

@@ -5,9 +5,9 @@
 
 {% block content %}
 <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-  <p class="text-xs text-slate-500">Organize trips, households, flatmates, and shared teams.</p>
+  <p class="text-xs text-stone-500">Organize trips, households, flatmates, and shared teams.</p>
   <a href="{% url 'expenses:group_create' %}"
-     class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-4 py-2.5 shadow-xs transition">
+     class="inline-flex items-center gap-1.5 rounded-xl bg-[#9F1239] hover:bg-[#881337] text-white text-xs font-medium px-4 py-2.5 shadow-xs transition">
     <i data-lucide="plus" class="w-4 h-4"></i> Create Group
   </a>
 </div>
@@ -16,62 +16,62 @@
   <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
     {% for card in group_cards %}
       <a href="{% url 'expenses:group_detail' card.group.id %}"
-         class="group bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-indigo-300 hover:shadow-md transition p-5 flex flex-col justify-between">
+         class="group bg-[#FFFDF9] rounded-2xl border border-[#E6D7CC] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#9F1239]/40 hover:shadow-md transition p-5 flex flex-col justify-between">
         <div>
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
               {% if card.group.image %}
-                <img src="{{ card.group.image.url }}" alt="{{ card.group.name }}" class="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0">
+                <img src="{{ card.group.image.url }}" alt="{{ card.group.name }}" class="w-12 h-12 rounded-xl object-cover border border-[#E6D7CC] shrink-0">
               {% else %}
-                <div class="w-12 h-12 rounded-xl bg-[#0B1120] text-white font-semibold text-sm flex items-center justify-center shrink-0">
+                <div class="w-12 h-12 rounded-xl bg-[#4C0519] text-white font-semibold text-sm flex items-center justify-center shrink-0">
                   {{ card.group.name|slice:":2"|upper }}
                 </div>
               {% endif %}
               <div class="min-w-0">
-                <h2 class="text-sm font-semibold text-slate-900 group-hover:text-indigo-600 transition truncate">{{ card.group.name }}</h2>
-                <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 mt-1">
+                <h2 class="text-sm font-semibold text-stone-900 group-hover:text-[#9F1239] transition truncate">{{ card.group.name }}</h2>
+                <span class="inline-flex items-center rounded-md bg-[#F5ECE4] px-2 py-0.5 text-[11px] font-medium text-stone-600 mt-1">
                   {{ card.group.get_group_type_display }}
                 </span>
               </div>
             </div>
             {% if card.is_admin %}
-              <span class="rounded-full bg-indigo-50 text-indigo-700 px-2 py-0.5 text-[10px] font-semibold">Admin</span>
+              <span class="rounded-full bg-rose-50 text-[#881337] px-2 py-0.5 text-[10px] font-semibold">Admin</span>
             {% endif %}
           </div>
 
           {% if card.group.description %}
-            <p class="mt-3 text-xs text-slate-500 line-clamp-2">{{ card.group.description }}</p>
+            <p class="mt-3 text-xs text-stone-500 line-clamp-2">{{ card.group.description }}</p>
           {% endif %}
         </div>
 
-        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+        <div class="mt-5 pt-4 border-t border-[#EFE3D8] flex items-center justify-between text-xs">
           <div>
-            <p class="text-slate-400">Your balance</p>
+            <p class="text-stone-400">Your balance</p>
             {% if card.net_balance > 0 %}
               <p class="font-semibold tabular-nums text-emerald-600 mt-0.5">Owed {{ card.net_balance|abs_money:currency_symbol }}</p>
             {% elif card.net_balance < 0 %}
               <p class="font-semibold tabular-nums text-rose-600 mt-0.5">You owe {{ card.net_balance|abs_money:currency_symbol }}</p>
             {% else %}
-              <p class="font-medium text-slate-600 mt-0.5">Settled up</p>
+              <p class="font-medium text-stone-600 mt-0.5">Settled up</p>
             {% endif %}
           </div>
           <div class="text-right">
-            <p class="text-slate-400">{{ card.member_count }} member{{ card.member_count|pluralize }}</p>
-            <p class="font-medium tabular-nums text-slate-700 mt-0.5">{{ card.total_spent|money:currency_symbol }} total</p>
+            <p class="text-stone-400">{{ card.member_count }} member{{ card.member_count|pluralize }}</p>
+            <p class="font-medium tabular-nums text-stone-700 mt-0.5">{{ card.total_spent|money:currency_symbol }} total</p>
           </div>
         </div>
       </a>
     {% endfor %}
   </div>
 {% else %}
-  <div class="bg-white rounded-2xl border border-slate-200/80 p-12 text-center">
-    <div class="mx-auto w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center">
+  <div class="bg-[#FFFDF9] rounded-2xl border border-[#E6D7CC] p-12 text-center">
+    <div class="mx-auto w-12 h-12 rounded-2xl bg-[#F5ECE4] text-stone-500 flex items-center justify-center">
       <i data-lucide="users" class="w-6 h-6"></i>
     </div>
-    <h3 class="mt-4 text-sm font-semibold text-slate-900">Create your first group</h3>
-    <p class="mt-1 text-xs text-slate-500 max-w-sm mx-auto">Keep shared bills for trips, flatmates, or office lunches neatly organized with automatic debt simplification.</p>
+    <h3 class="mt-4 text-sm font-semibold text-stone-900">Create your first group</h3>
+    <p class="mt-1 text-xs text-stone-500 max-w-sm mx-auto">Keep shared bills for trips, flatmates, or office lunches neatly organized with automatic debt simplification.</p>
     <a href="{% url 'expenses:group_create' %}"
-       class="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-4 py-2.5 transition">
+       class="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#9F1239] hover:bg-[#881337] text-white text-xs font-medium px-4 py-2.5 transition">
       <i data-lucide="plus" class="w-4 h-4"></i> Create Group
     </a>
   </div>

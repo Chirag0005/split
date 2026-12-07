@@ -4,13 +4,13 @@
 
 {% block content %}
 <div class="max-w-xl mx-auto">
-  <a href="{% url 'expenses:settlement_list' %}" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 mb-4">
+  <a href="{% url 'expenses:settlement_list' %}" class="inline-flex items-center gap-1.5 text-xs font-medium text-stone-500 hover:text-stone-900 mb-4">
     <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Settlements
   </a>
 
-  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-6 sm:p-8">
-    <h2 class="text-base font-semibold text-slate-900">Record a payment</h2>
-    <p class="mt-0.5 text-xs text-slate-500">Log a payment made outside SplitMate (Cash, UPI, Bank Transfer) to settle balances.</p>
+  <div class="bg-[#FFFDF9] rounded-2xl border border-[#E6D7CC] shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-6 sm:p-8">
+    <h2 class="text-base font-semibold text-stone-900">Record a payment</h2>
+    <p class="mt-0.5 text-xs text-stone-500">Log a payment made outside SplitMate (Cash, UPI, Bank Transfer) to settle balances.</p>
 
     <form method="post" class="mt-6 space-y-4">
       {% csrf_token %}
@@ -22,45 +22,45 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label for="{{ form.payer.id_for_label }}" class="block text-xs font-medium text-slate-700 mb-1.5">Paid by</label>
+          <label for="{{ form.payer.id_for_label }}" class="block text-xs font-medium text-stone-700 mb-1.5">Paid by</label>
           {{ form.payer }}
         </div>
         <div>
-          <label for="{{ form.receiver.id_for_label }}" class="block text-xs font-medium text-slate-700 mb-1.5">Paid to</label>
+          <label for="{{ form.receiver.id_for_label }}" class="block text-xs font-medium text-stone-700 mb-1.5">Paid to</label>
           {{ form.receiver }}
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label for="{{ form.amount.id_for_label }}" class="block text-xs font-medium text-slate-700 mb-1.5">Amount ({{ currency_symbol }})</label>
+          <label for="{{ form.amount.id_for_label }}" class="block text-xs font-medium text-stone-700 mb-1.5">Amount ({{ currency_symbol }})</label>
           {{ form.amount }}
           {% if form.amount.errors %}<p class="mt-1 text-xs text-rose-600">{{ form.amount.errors.0 }}</p>{% endif %}
         </div>
         <div>
-          <label for="{{ form.payment_date.id_for_label }}" class="block text-xs font-medium text-slate-700 mb-1.5">Payment date</label>
+          <label for="{{ form.payment_date.id_for_label }}" class="block text-xs font-medium text-stone-700 mb-1.5">Payment date</label>
           {{ form.payment_date }}
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label for="{{ form.payment_method.id_for_label }}" class="block text-xs font-medium text-slate-700 mb-1.5">Payment method</label>
+          <label for="{{ form.payment_method.id_for_label }}" class="block text-xs font-medium text-stone-700 mb-1.5">Payment method</label>
           {{ form.payment_method }}
         </div>
         <div>
-          <label for="{{ form.group.id_for_label }}" class="block text-xs font-medium text-slate-700 mb-1.5">Group (optional)</label>
+          <label for="{{ form.group.id_for_label }}" class="block text-xs font-medium text-stone-700 mb-1.5">Group (optional)</label>
           {{ form.group }}
         </div>
       </div>
 
       <div>
-        <label for="{{ form.notes.id_for_label }}" class="block text-xs font-medium text-slate-700 mb-1.5">Notes (optional)</label>
+        <label for="{{ form.notes.id_for_label }}" class="block text-xs font-medium text-stone-700 mb-1.5">Notes (optional)</label>
         {{ form.notes }}
       </div>
 
       <div class="pt-2 flex items-center justify-end gap-2.5">
-        <a href="{% url 'expenses:settlement_list' %}" class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+        <a href="{% url 'expenses:settlement_list' %}" class="rounded-xl border border-[#E6D7CC] px-4 py-2.5 text-xs font-medium text-stone-700 hover:bg-[#F5ECE4]">
           Cancel
         </a>
         <button type="submit" class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-5 py-2.5 transition">

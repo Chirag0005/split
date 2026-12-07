@@ -51,8 +51,8 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-split-tab]').forEach(btn => {
       const isMatch = btn.getAttribute('data-split-tab') === activeType;
       btn.className = isMatch
-        ? 'flex-1 rounded-lg px-3 py-2 text-xs font-semibold bg-[#0B1120] text-white shadow-xs transition cursor-pointer'
-        : 'flex-1 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer';
+        ? 'flex-1 rounded-lg px-3 py-2 text-xs font-semibold bg-[#4C0519] text-white shadow-xs transition cursor-pointer'
+        : 'flex-1 rounded-lg px-3 py-2 text-xs font-medium text-stone-600 hover:text-stone-900 hover:bg-[#F5ECE4] transition cursor-pointer';
     });
   }
 
@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (splitType === 'equal') {
       const perPerson = total > 0 ? (total / checkedIds.length) : 0;
-      splitSummary.innerHTML = '<span class="text-slate-600">Split equally across <strong>' + checkedIds.length + '</strong> people &middot; ~<strong class="tabular-nums">' + currency + perPerson.toFixed(2) + '</strong> each</span>';
+      splitSummary.innerHTML = '<span class="text-stone-600">Split equally across <strong>' + checkedIds.length + '</strong> people &middot; ~<strong class="tabular-nums">' + currency + perPerson.toFixed(2) + '</strong> each</span>';
       checkedIds.forEach(uid => {
         const preview = participantsContainer.querySelector('[data-preview-for="' + uid + '"]');
         if (preview) preview.textContent = currency + perPerson.toFixed(2);
@@ -104,7 +104,7 @@ document.addEventListener('DOMContentLoaded', function () {
         sum += parseFloat(currentValues[String(uid)] || '0') || 0;
       });
       splitSummary.innerHTML = sum > 0
-        ? '<span class="text-slate-600 tabular-nums">Total shares: <strong>' + sum + '</strong></span>'
+        ? '<span class="text-stone-600 tabular-nums">Total shares: <strong>' + sum + '</strong></span>'
         : '<span class="text-rose-600 font-medium">Enter positive shares for participants.</span>';
       checkedIds.forEach(uid => {
         const sh = parseFloat(currentValues[String(uid)] || '0') || 0;
@@ -120,7 +120,7 @@ document.addEventListener('DOMContentLoaded', function () {
     participantsContainer.innerHTML = '';
 
     if (eligibleIds.length === 0) {
-      participantsContainer.innerHTML = '<p class="text-xs text-slate-500 py-2">No eligible participants available. Add friends or select a group.</p>';
+      participantsContainer.innerHTML = '<p class="text-xs text-stone-500 py-2">No eligible participants available. Add friends or select a group.</p>';
       updateSummary();
       return;
     }
@@ -132,7 +132,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const val = currentValues[String(uid)] !== undefined ? currentValues[String(uid)] : (splitType === 'shares' ? '1' : '');
 
       const row = document.createElement('div');
-      row.className = 'flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 px-3.5 py-2.5 bg-white hover:border-slate-300 transition';
+      row.className = 'flex items-center justify-between gap-3 rounded-xl border border-[#E6D7CC] px-3.5 py-2.5 bg-[#FFFDF9] hover:border-[#D9C7B8] transition';
 
       const left = document.createElement('label');
       left.className = 'flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer';
@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
       cb.name = 'participant_ids';
       cb.value = String(uid);
       cb.checked = isChecked;
-      cb.className = 'rounded border-slate-300 text-indigo-600 focus:ring-indigo-500';
+      cb.className = 'rounded border-[#D9C7B8] text-[#9F1239] focus:ring-[#9F1239]';
       cb.addEventListener('change', function () {
         if (cb.checked) selectedSet.add(uid);
         else selectedSet.delete(uid);
@@ -150,13 +150,13 @@ document.addEventListener('DOMContentLoaded', function () {
       });
 
       const avatar = document.createElement('span');
-      avatar.className = 'w-7 h-7 rounded-full bg-slate-900 text-white text-[11px] font-semibold flex items-center justify-center shrink-0';
+      avatar.className = 'w-7 h-7 rounded-full bg-[#4C0519] text-white text-[11px] font-semibold flex items-center justify-center shrink-0';
       avatar.textContent = u.initials;
 
       const nameWrap = document.createElement('span');
       nameWrap.className = 'min-w-0';
-      nameWrap.innerHTML = '<span class="block text-xs font-medium text-slate-900 truncate">' + u.display_name + '</span>' +
-        '<span class="block text-[11px] text-slate-400 truncate">@' + u.username + '</span>';
+      nameWrap.innerHTML = '<span class="block text-xs font-medium text-stone-900 truncate">' + u.display_name + '</span>' +
+        '<span class="block text-[11px] text-stone-400 truncate">@' + u.username + '</span>';
 
       left.appendChild(cb);
       left.appendChild(avatar);
@@ -169,15 +169,15 @@ document.addEventListener('DOMContentLoaded', function () {
       if (splitType === 'equal') {
         const prev = document.createElement('span');
         prev.setAttribute('data-preview-for', String(uid));
-        prev.className = 'text-xs font-semibold tabular-nums text-slate-700';
+        prev.className = 'text-xs font-semibold tabular-nums text-stone-700';
         prev.textContent = isChecked ? (currency + '0.00') : 'Excluded';
-        if (!isChecked) prev.className = 'text-xs text-slate-400';
+        if (!isChecked) prev.className = 'text-xs text-stone-400';
         right.appendChild(prev);
       } else {
         if (splitType === 'percentage' || splitType === 'shares') {
           const prev = document.createElement('span');
           prev.setAttribute('data-preview-for', String(uid));
-          prev.className = 'text-[11px] tabular-nums text-slate-400 w-16 text-right hidden sm:inline';
+          prev.className = 'text-[11px] tabular-nums text-stone-400 w-16 text-right hidden sm:inline';
           right.appendChild(prev);
         }
         const suffix = splitType === 'exact' ? currency : (splitType === 'percentage' ? '%' : 'sh');
@@ -192,14 +192,14 @@ document.addEventListener('DOMContentLoaded', function () {
         inp.value = val;
         inp.disabled = !isChecked;
         inp.placeholder = splitType === 'shares' ? '1' : '0.00';
-        inp.className = 'w-24 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-right tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400';
+        inp.className = 'w-24 rounded-lg border border-[#E6D7CC] px-2.5 py-1.5 text-xs text-right tabular-nums text-stone-900 focus:border-[#9F1239] focus:outline-none disabled:bg-[#F5ECE4] disabled:text-stone-400';
         inp.addEventListener('input', function () {
           currentValues[String(uid)] = inp.value;
           updateSummary();
         });
 
         const unit = document.createElement('span');
-        unit.className = 'ml-1.5 text-[11px] font-medium text-slate-500 w-4';
+        unit.className = 'ml-1.5 text-[11px] font-medium text-stone-500 w-4';
         unit.textContent = suffix;
 
         inputWrap.appendChild(inp);
