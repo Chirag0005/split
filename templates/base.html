@@ -1,0 +1,274 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}SplitMate{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="h-full font-sans text-slate-900 antialiased bg-[#F8FAFC]">
+  {% include 'partials/toast_messages.html' %}
+  {% include 'partials/confirm_modal.html' %}
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobile-sidebar-backdrop" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-xs lg:hidden"></div>
+
+  <!-- Sidebar (Desktop fixed + Mobile slide-over) -->
+  <aside id="mobile-sidebar"
+         class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out bg-[#0B1120] text-slate-300 flex flex-col border-r border-slate-800/80">
+    <!-- Brand -->
+    <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800/80">
+      <a href="{% url 'expenses:dashboard' %}" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center shadow-sm shadow-indigo-500/25">
+          <i data-lucide="split" class="w-4 h-4 text-white"></i>
+        </div>
+        <span class="text-base font-semibold tracking-tight text-white">SplitMate</span>
+      </a>
+      <button id="close-sidebar-btn" type="button" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Primary CTA -->
+    <div class="px-4 pt-4 pb-2">
+      <a href="{% url 'expenses:expense_create' %}"
+         class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-3.5 py-2.5 shadow-sm transition">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Add Expense</span>
+      </a>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="flex-1 overflow-y-auto px-3 py-3 space-y-6">
+      <div>
+        <p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Overview</p>
+        <ul class="space-y-0.5">
+          <li>
+            <a href="{% url 'expenses:dashboard' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {% if request.resolver_match.url_name == 'dashboard' %}bg-slate-800/90 text-white{% else %}text-slate-300 hover:text-white hover:bg-slate-800/50{% endif %}">
+              <i data-lucide="layout-dashboard" class="w-4 h-4 text-slate-400"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'expenses:expense_list' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {% if 'expense' in request.resolver_match.url_name %}bg-slate-800/90 text-white{% else %}text-slate-300 hover:text-white hover:bg-slate-800/50{% endif %}">
+              <i data-lucide="receipt" class="w-4 h-4 text-slate-400"></i>
+              <span>Expenses</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'expenses:settlement_list' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {% if 'settlement' in request.resolver_match.url_name %}bg-slate-800/90 text-white{% else %}text-slate-300 hover:text-white hover:bg-slate-800/50{% endif %}">
+              <i data-lucide="arrow-left-right" class="w-4 h-4 text-slate-400"></i>
+              <span>Settlements</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'expenses:activity' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {% if request.resolver_match.url_name == 'activity' %}bg-slate-800/90 text-white{% else %}text-slate-300 hover:text-white hover:bg-slate-800/50{% endif %}">
+              <i data-lucide="activity" class="w-4 h-4 text-slate-400"></i>
+              <span>Activity</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">People &amp; Shared</p>
+        <ul class="space-y-0.5">
+          <li>
+            <a href="{% url 'expenses:group_list' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {% if 'group' in request.resolver_match.url_name %}bg-slate-800/90 text-white{% else %}text-slate-300 hover:text-white hover:bg-slate-800/50{% endif %}">
+              <i data-lucide="users" class="w-4 h-4 text-slate-400"></i>
+              <span>Groups</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'accounts:friends' %}"
+               class="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition {% if 'friend' in request.resolver_match.url_name %}bg-slate-800/90 text-white{% else %}text-slate-300 hover:text-white hover:bg-slate-800/50{% endif %}">
+              <span class="flex items-center gap-2.5">
+                <i data-lucide="user-plus" class="w-4 h-4 text-slate-400"></i>
+                <span>Friends</span>
+              </span>
+              {% if pending_friend_requests_count %}
+                <span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-semibold rounded-full bg-indigo-500 text-white">{{ pending_friend_requests_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <p class="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Planning</p>
+        <ul class="space-y-0.5">
+          <li>
+            <a href="{% url 'expenses:budget_list' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {% if 'budget' in request.resolver_match.url_name %}bg-slate-800/90 text-white{% else %}text-slate-300 hover:text-white hover:bg-slate-800/50{% endif %}">
+              <i data-lucide="pie-chart" class="w-4 h-4 text-slate-400"></i>
+              <span>Budgets</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'expenses:recurring_list' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition {% if 'recurring' in request.resolver_match.url_name %}bg-slate-800/90 text-white{% else %}text-slate-300 hover:text-white hover:bg-slate-800/50{% endif %}">
+              <i data-lucide="repeat" class="w-4 h-4 text-slate-400"></i>
+              <span>Recurring</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'expenses:notifications' %}"
+               class="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition {% if 'notification' in request.resolver_match.url_name %}bg-slate-800/90 text-white{% else %}text-slate-300 hover:text-white hover:bg-slate-800/50{% endif %}">
+              <span class="flex items-center gap-2.5">
+                <i data-lucide="bell" class="w-4 h-4 text-slate-400"></i>
+                <span>Notifications</span>
+              </span>
+              {% if unread_notifications_count %}
+                <span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-semibold rounded-full bg-rose-500 text-white">{{ unread_notifications_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <!-- User Footer -->
+    <div class="p-3 border-t border-slate-800/80">
+      <a href="{% url 'accounts:profile' %}"
+         class="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-800/60 transition">
+        {% include 'partials/avatar.html' with target_user=request.user size='sm' dark=True %}
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-medium text-white truncate">{{ request.user.profile.display_name }}</p>
+          <p class="text-xs text-slate-400 truncate">@{{ request.user.username }}</p>
+        </div>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="lg:pl-64 min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="open-sidebar-btn" type="button"
+                class="lg:hidden p-2 -ml-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-slate-900 truncate">
+            {% block page_title %}Dashboard{% endblock %}
+          </h1>
+          {% block page_subtitle %}{% endblock %}
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <a href="{% url 'expenses:settlement_create' %}"
+           class="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-2 transition">
+          <i data-lucide="handshake" class="w-3.5 h-3.5 text-slate-500"></i>
+          <span>Settle Up</span>
+        </a>
+
+        <!-- Notifications Bell Dropdown -->
+        <div class="relative">
+          <button type="button" data-dropdown-toggle="notif-dropdown"
+                  class="relative p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition"
+                  aria-label="Notifications">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            {% if unread_notifications_count %}
+              <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center">
+                {{ unread_notifications_count }}
+              </span>
+            {% endif %}
+          </button>
+
+          <div id="notif-dropdown" data-dropdown-panel
+               class="hidden absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-slate-200 shadow-lg shadow-slate-900/10 overflow-hidden z-50">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-900">Notifications</span>
+              <a href="{% url 'expenses:notifications' %}" class="text-xs font-medium text-indigo-600 hover:text-indigo-500">View all</a>
+            </div>
+            <div class="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+              {% for n in recent_notifications %}
+                <form method="post" action="{% url 'expenses:notification_read' n.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="redirect" value="1">
+                  <button type="submit" class="w-full text-left px-4 py-3 hover:bg-slate-50 transition flex items-start gap-3 {% if not n.is_read %}bg-indigo-50/40{% endif %}">
+                    <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 {% if not n.is_read %}bg-indigo-600{% else %}bg-slate-300{% endif %}"></span>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs font-semibold text-slate-900">{{ n.title }}</p>
+                      <p class="text-xs text-slate-600 mt-0.5 line-clamp-2">{{ n.message }}</p>
+                      <p class="text-[11px] text-slate-400 mt-1">{{ n.created_at|timesince }} ago</p>
+                    </div>
+                  </button>
+                </form>
+              {% empty %}
+                <div class="px-4 py-8 text-center text-xs text-slate-500">You're all caught up.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Account Menu -->
+        <div class="relative">
+          <button type="button" data-dropdown-toggle="user-dropdown"
+                  class="flex items-center gap-2 p-1 pr-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition">
+            {% include 'partials/avatar.html' with target_user=request.user size='xs' %}
+            <span class="hidden md:inline text-xs font-medium text-slate-700">{{ request.user.profile.display_name }}</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+
+          <div id="user-dropdown" data-dropdown-panel
+               class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-slate-200 shadow-lg shadow-slate-900/10 py-1.5 z-50">
+            <div class="px-3.5 py-2 border-b border-slate-100">
+              <p class="text-xs font-semibold text-slate-900 truncate">{{ request.user.profile.display_name }}</p>
+              <p class="text-[11px] text-slate-500 truncate">{{ request.user.email }}</p>
+            </div>
+            <a href="{% url 'accounts:profile' %}" class="flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
+              <i data-lucide="user-cog" class="w-3.5 h-3.5 text-slate-400"></i> Profile &amp; Settings
+            </a>
+            <a href="{% url 'expenses:monthly_report_csv' %}" class="flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-slate-400"></i> Export Monthly CSV
+            </a>
+            <div class="border-t border-slate-100 my-1"></div>
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign out
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Body -->
+    <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-7xl w-full mx-auto">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+{% load money_tags %}
+{% block title %}{{ group.name }} &middot; Groups &middot; SplitMate{% endblock %}
+{% block page_title %}{{ group.name }}{% endblock %}
+
+{% block content %}
+<!-- Group Header Banner -->
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5 sm:p-6 mb-6">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="flex items-center gap-4 min-w-0">
+      {% if group.image %}
+        <img src="{{ group.image.url }}" alt="{{ group.name }}" class="w-14 h-14 rounded-2xl object-cover border border-slate-200 shrink-0">
+      {% else %}
+        <div class="w-14 h-14 rounded-2xl bg-[#0B1120] text-white text-lg font-semibold flex items-center justify-center shrink-0">
+          {{ group.name|slice:":2"|upper }}
+        </div>
+      {% endif %}
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 class="text-lg font-semibold text-slate-900 truncate">{{ group.name }}</h2>
+          <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">{{ group.get_group_type_display }}</span>
+        </div>
+        {% if group.description %}
+          <p class="mt-1 text-xs text-slate-500">{{ group.description }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <a href="{% url 'expenses:expense_create' %}?group={{ group.id }}"
+         class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3.5 py-2 transition">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Expense
+      </a>
+      <a href="{% url 'expenses:settlement_create' %}?group={{ group.id }}"
+         class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3.5 py-2 transition">
+        <i data-lucide="handshake" class="w-3.5 h-3.5"></i> Settle Up
+      </a>
+      <a href="{% url 'expenses:group_export_csv' group.id %}"
+         class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-2 transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
+      </a>
+      {% if is_admin %}
+        <a href="{% url 'expenses:group_edit' group.id %}"
+           class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-2 transition">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
+        </a>
+        <form method="post" action="{% url 'expenses:group_delete' group.id %}"
+              data-confirm-title="Delete group"
+              data-confirm="Delete '{{ group.name }}' and all its expenses and settlements? This cannot be undone."
+              data-confirm-btn="Delete group">
+          {% csrf_token %}
+          <button type="submit"
+                  class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-medium px-3 py-2 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Group Metrics Strip -->
+  <div class="mt-6 pt-5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div>
+      <p class="text-xs text-slate-500">Total Group Spend</p>
+      <p class="mt-1 text-xl font-bold tabular-nums text-slate-900">{{ total_group_spend|money:currency_symbol }}</p>
+    </div>
+    <div>
+      <p class="text-xs text-slate-500">Your Group Balance</p>
+      {% if my_net_balance > 0 %}
+        <p class="mt-1 text-xl font-bold tabular-nums text-emerald-600">+{{ my_net_balance|money:currency_symbol }} <span class="text-xs font-medium">(owed to you)</span></p>
+      {% elif my_net_balance < 0 %}
+        <p class="mt-1 text-xl font-bold tabular-nums text-rose-600">{{ my_net_balance|money:currency_symbol }} <span class="text-xs font-medium">(you owe)</span></p>
+      {% else %}
+        <p class="mt-1 text-xl font-bold text-slate-700">Settled up</p>
+      {% endif %}
+    </div>
+    <div>
+      <p class="text-xs text-slate-500">Members</p>
+      <p class="mt-1 text-xl font-bold tabular-nums text-slate-900">{{ member_rows|length }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <!-- Left Column: Expenses & Settlements -->
+  <div class="lg:col-span-7 space-y-6">
+    <!-- Group Expenses -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-sm font-semibold text-slate-900">Group Expenses</h3>
+        <form method="get" class="flex items-center gap-2">
+          <input type="text" name="q" value="{{ search_q }}" placeholder="Filter expenses..."
+                 class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none">
+          {% if search_q %}
+            <a href="{% url 'expenses:group_detail' group.id %}" class="text-xs text-slate-500 hover:text-slate-800">Clear</a>
+          {% endif %}
+        </form>
+      </div>
+
+      {% if expenses %}
+        <div class="divide-y divide-slate-100">
+          {% for exp in expenses %}
+            <a href="{% url 'expenses:expense_detail' exp.id %}" class="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/70 transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 {{ exp.category_meta.bg }}">
+                  <i data-lucide="{{ exp.category_meta.icon }}" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-900 truncate">{{ exp.title }}</p>
+                  <p class="text-xs text-slate-500">
+                    {{ exp.date|date:"M d, Y" }} &middot; {{ exp.paid_by.profile.display_name }} paid &middot; {{ exp.get_split_type_display }}
+                  </p>
+                </div>
+              </div>
+              <p class="text-sm font-semibold tabular-nums text-slate-900 shrink-0">{{ exp.amount|money:currency_symbol }}</p>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="px-6 py-10 text-center">
+          <p class="text-xs text-slate-500">No expenses in this group yet.</p>
+          <a href="{% url 'expenses:expense_create' %}?group={{ group.id }}" class="mt-2 inline-flex text-xs font-semibold text-indigo-600">+ Add first group expense</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Group Settlements -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100">
+        <h3 class="text-sm font-semibold text-slate-900">Settlement History</h3>
+      </div>
+      {% if settlements %}
+        <div class="divide-y divide-slate-100">
+          {% for s in settlements %}
+            <div class="px-5 py-3 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-xs font-medium text-slate-900">
+                  {{ s.payer.profile.display_name }} paid {{ s.receiver.profile.display_name }}
+                </p>
+                <p class="text-[11px] text-slate-500">
+                  {{ s.payment_date|date:"M d, Y" }} &middot; {{ s.get_payment_method_display }}
+                  {% if s.notes %}&middot; {{ s.notes }}{% endif %}
+                </p>
+              </div>
+              <span class="text-sm font-semibold tabular-nums text-emerald-600 shrink-0">{{ s.amount|money:currency_symbol }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="px-5 py-8 text-center text-xs text-slate-500">No settlements recorded in this group yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right Column: Simplified Debts, Members, Activity -->
+  <div class="lg:col-span-5 space-y-6">
+    <!-- Simplified Debts -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-sm font-semibold text-slate-900">Simplified Debts</h3>
+          <p class="text-[11px] text-slate-500">Minimal payments required to settle everyone</p>
+        </div>
+        <span class="rounded-lg bg-indigo-50 text-indigo-700 px-2 py-0.5 text-[11px] font-semibold">Auto-simplified</span>
+      </div>
+
+      {% if simplified_transfers %}
+        <div class="space-y-2.5">
+          {% for t in simplified_transfers %}
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-2.5">
+              <div class="min-w-0 text-xs">
+                <p class="font-semibold text-slate-900 truncate">
+                  {{ t.from_user.profile.display_name }} <span class="text-slate-400 font-normal">&rarr;</span> {{ t.to_user.profile.display_name }}
+                </p>
+                <p class="text-emerald-700 font-bold tabular-nums mt-0.5">{{ t.amount|money:currency_symbol }}</p>
+              </div>
+              <a href="{% url 'expenses:settlement_create' %}?group={{ group.id }}&payer={{ t.from_user.id }}&receiver={{ t.to_user.id }}&amount={{ t.amount }}"
+                 class="shrink-0 rounded-lg bg-[#0B1120] hover:bg-slate-800 text-white text-[11px] font-medium px-3 py-1.5 transition">
+                Settle
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-500">
+          All balances in this group are completely settled!
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Group Members & Invite -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
+      <h3 class="text-sm font-semibold text-slate-900 mb-3">Members &amp; Balances</h3>
+      <div class="space-y-2.5">
+        {% for row in member_rows %}
+          <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 last:border-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+              {% include 'partials/avatar.html' with target_user=row.user size='sm' %}
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-slate-900 truncate">
+                  {{ row.user.profile.display_name }}
+                  {% if row.membership.role == 'admin' %}
+                    <span class="ml-1 text-[10px] font-medium text-indigo-600">(Admin)</span>
+                  {% endif %}
+                </p>
+                <p class="text-[11px] text-slate-400 truncate">@{{ row.user.username }}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              {% if row.net_balance > 0 %}
+                <span class="text-xs font-semibold tabular-nums text-emerald-600">+{{ row.net_balance|money:currency_symbol }}</span>
+              {% elif row.net_balance < 0 %}
+                <span class="text-xs font-semibold tabular-nums text-rose-600">{{ row.net_balance|money:currency_symbol }}</span>
+              {% else %}
+                <span class="text-[11px] text-slate-400">Settled</span>
+              {% endif %}
+
+              {% if row.user.id != group.created_by_id %}
+                {% if is_admin or row.user.id == request.user.id %}
+                  <form method="post" action="{% url 'expenses:group_remove_member' group.id row.user.id %}"
+                        data-confirm-title="{% if row.user.id == request.user.id %}Leave group{% else %}Remove member{% endif %}"
+                        data-confirm="{% if row.user.id == request.user.id %}Leave '{{ group.name }}'?{% else %}Remove {{ row.user.profile.display_name }} from '{{ group.name }}'?{% endif %}"
+                        data-confirm-btn="{% if row.user.id == request.user.id %}Leave{% else %}Remove{% endif %}">
+                    {% csrf_token %}
+                    <button type="submit" class="p-1 text-slate-400 hover:text-rose-600" title="Remove">
+                      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </form>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if is_admin %}
+        <div class="mt-4 pt-4 border-t border-slate-100 space-y-3">
+          {% if addable_friends %}
+            <form method="post" action="{% url 'expenses:group_add_member' group.id %}" class="flex gap-2">
+              {% csrf_token %}
+              <select name="friend_id" class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none">
+                <option value="">Add an existing friend...</option>
+                {% for f in addable_friends %}
+                  <option value="{{ f.id }}">{{ f.profile.display_name }} (@{{ f.username }})</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-2 transition">Add</button>
+            </form>
+          {% endif %}
+
+          <form method="post" action="{% url 'expenses:group_add_member' group.id %}" class="flex gap-2">
+            {% csrf_token %}
+            <input type="text" name="invite_identifier" placeholder="Invite by username or email..."
+                   class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none">
+            <button type="submit" class="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3 py-2 transition">Invite</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Group Activity -->
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
+      <h3 class="text-sm font-semibold text-slate-900 mb-3">Group Activity</h3>
+      {% if activities %}
+        <div class="space-y-3">
+          {% for act in activities %}
+            <div class="flex items-start gap-2.5">
+              {% include 'partials/avatar.html' with target_user=act.actor size='xs' %}
+              <div class="min-w-0">
+                <p class="text-xs text-slate-700">{{ act.description }}</p>
+                <p class="text-[11px] text-slate-400">{{ act.created_at|timesince }} ago</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-xs text-slate-500">No activity recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

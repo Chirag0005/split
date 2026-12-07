@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Notifications &middot; SplitMate{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl">
+  <div class="mb-4 flex items-center justify-between">
+    <p class="text-xs text-slate-500">Stay updated on expenses, settlements, friend requests, and group invites.</p>
+    {% if unread_notifications_count %}
+      <form method="post" action="{% url 'expenses:notifications_read_all' %}">
+        {% csrf_token %}
+        <button type="submit" class="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 px-3.5 py-2 transition">
+          Mark all as read
+        </button>
+      </form>
+    {% endif %}
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+    {% if notifications %}
+      <div class="divide-y divide-slate-100">
+        {% for n in notifications %}
+          <form method="post" action="{% url 'expenses:notification_read' n.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="redirect" value="1">
+            <button type="submit" class="w-full text-left px-5 py-4 flex items-start gap-3 hover:bg-slate-50/70 transition {% if not n.is_read %}bg-indigo-50/35{% endif %}">
+              <span class="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 {% if not n.is_read %}bg-indigo-600{% else %}bg-slate-200{% endif %}"></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-sm font-semibold text-slate-900">{{ n.title }}</p>
+                  <span class="text-[11px] text-slate-400 shrink-0">{{ n.created_at|timesince }} ago</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-0.5">{{ n.message }}</p>
+              </div>
+            </button>
+          </form>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="px-6 py-12 text-center text-xs text-slate-500">No notifications yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

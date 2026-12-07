@@ -1,0 +1,48 @@
+{% extends 'auth_base.html' %}
+{% block title %}Sign in &middot; SplitMate{% endblock %}
+
+{% block content %}
+<div>
+  <h2 class="text-xl font-semibold tracking-tight text-slate-900">Sign in to SplitMate</h2>
+  <p class="mt-1 text-xs text-slate-500">Enter your username or email to access your shared ledger.</p>
+</div>
+
+<form method="post" class="mt-6 space-y-4">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+      {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+  {% endif %}
+
+  <div>
+    <label for="{{ form.username.id_for_label }}" class="block text-xs font-medium text-slate-700 mb-1.5">{{ form.username.label }}</label>
+    {{ form.username }}
+    {% if form.username.errors %}<p class="mt-1 text-xs text-rose-600">{{ form.username.errors.0 }}</p>{% endif %}
+  </div>
+
+  <div>
+    <div class="flex items-center justify-between mb-1.5">
+      <label for="{{ form.password.id_for_label }}" class="block text-xs font-medium text-slate-700">{{ form.password.label }}</label>
+      <a href="{% url 'accounts:password_reset' %}" class="text-xs font-medium text-indigo-600 hover:text-indigo-500">Forgot password?</a>
+    </div>
+    {{ form.password }}
+    {% if form.password.errors %}<p class="mt-1 text-xs text-rose-600">{{ form.password.errors.0 }}</p>{% endif %}
+  </div>
+
+  <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+    {{ form.remember_me }}
+    <span>Keep me signed in</span>
+  </label>
+
+  <button type="submit"
+          class="w-full rounded-xl bg-[#0B1120] hover:bg-slate-800 text-white text-sm font-medium py-2.5 px-4 shadow-sm transition">
+    Sign in
+  </button>
+</form>
+
+<p class="mt-6 text-center text-xs text-slate-500">
+  New to SplitMate?
+  <a href="{% url 'accounts:register' %}" class="font-semibold text-indigo-600 hover:text-indigo-500">Create an account</a>
+</p>
+{% endblock %}

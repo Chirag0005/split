@@ -1,0 +1,44 @@
+{% load money_tags %}
+{% if search_query %}
+  <div class="mt-4 space-y-2">
+    {% for item in search_results %}
+      <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5">
+        <div class="flex items-center gap-3 min-w-0">
+          {% include 'partials/avatar.html' with target_user=item.user size='sm' %}
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-slate-900 truncate">{{ item.user.profile.display_name }}</p>
+            <p class="text-[11px] text-slate-500 truncate">@{{ item.user.username }} &middot; {{ item.user.email }}</p>
+          </div>
+        </div>
+        {% if item.relation == 'friends' %}
+          <a href="{% url 'accounts:friend_detail' item.user.id %}"
+             class="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+            Friends
+          </a>
+        {% elif item.relation == 'sent' %}
+          <span class="shrink-0 rounded-lg bg-slate-200/70 px-3 py-1.5 text-xs font-medium text-slate-600">
+            Request sent
+          </span>
+        {% elif item.relation == 'received' %}
+          <form method="post" action="{% url 'accounts:respond_friend_request' item.request_id 'accept' %}">
+            {% csrf_token %}
+            <button type="submit" class="shrink-0 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-medium text-white transition">
+              Accept
+            </button>
+          </form>
+        {% else %}
+          <form method="post" action="{% url 'accounts:send_friend_request' item.user.id %}">
+            {% csrf_token %}
+            <button type="submit" class="shrink-0 inline-flex items-center gap-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-medium text-white transition">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Add Friend
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    {% empty %}
+      <div class="rounded-xl border border-dashed border-slate-200 px-4 py-5 text-center text-xs text-slate-500">
+        No SplitMate users matched "{{ search_query }}".
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

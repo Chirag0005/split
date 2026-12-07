@@ -1,0 +1,9 @@
+{% if target_user.profile.avatar %}
+  <img src="{{ target_user.profile.avatar.url }}"
+       alt="{{ target_user.profile.display_name }}"
+       class="{% if size == 'xl' %}w-20 h-20{% elif size == 'lg' %}w-12 h-12{% elif size == 'sm' %}w-9 h-9{% elif size == 'xs' %}w-7 h-7{% else %}w-10 h-10{% endif %} rounded-full object-cover border {% if dark %}border-slate-700{% else %}border-slate-200{% endif %} shrink-0">
+{% else %}
+  <div class="{% if size == 'xl' %}w-20 h-20 text-xl{% elif size == 'lg' %}w-12 h-12 text-sm{% elif size == 'sm' %}w-9 h-9 text-xs{% elif size == 'xs' %}w-7 h-7 text-[11px]{% else %}w-10 h-10 text-xs{% endif %} rounded-full flex items-center justify-center font-semibold shrink-0 {% if dark %}bg-indigo-500/20 text-indigo-300 border border-indigo-500/30{% else %}bg-slate-900 text-white{% endif %}">
+    {{ target_user.profile.initials }}
+  </div>
+{% endif %}

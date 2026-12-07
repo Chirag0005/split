@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load money_tags %}
+{% block title %}Settlements &middot; SplitMate{% endblock %}
+{% block page_title %}Settlements{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <p class="text-xs text-slate-500">Record cash, UPI, or bank transfer settlements to update balances.</p>
+  <a href="{% url 'expenses:settlement_create' %}"
+     class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-4 py-2.5 transition">
+    <i data-lucide="plus" class="w-4 h-4"></i> Record Settlement
+  </a>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <!-- Suggested Settlements -->
+  <div class="lg:col-span-5">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-5">
+      <h2 class="text-sm font-semibold text-slate-900">Recommended Settlements</h2>
+      <p class="text-xs text-slate-500 mt-0.5">Pending balances across your friends and groups</p>
+
+      {% if suggestions %}
+        <div class="mt-4 space-y-2.5">
+          {% for s in suggestions %}
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-3">
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-slate-900 truncate">
+                  {{ s.from_user.profile.display_name }} &rarr; {{ s.to_user.profile.display_name }}
+                </p>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  {% if s.group %}{{ s.group.name }}{% else %}Direct balance{% endif %}
+                </p>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="text-xs font-bold tabular-nums text-slate-900">{{ s.amount|money:currency_symbol }}</span>
+                <a href="{% url 'expenses:settlement_create' %}?{% if s.group %}group={{ s.group.id }}&{% endif %}payer={{ s.from_user.id }}&receiver={{ s.to_user.id }}&amount={{ s.amount }}"
+                   class="rounded-lg bg-[#0B1120] hover:bg-slate-800 text-white text-[11px] font-medium px-2.5 py-1.5 transition">
+                  Settle
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500">
+          You have no pending balances to settle!
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Settlement History -->
+  <div class="lg:col-span-7">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100">
+        <h2 class="text-sm font-semibold text-slate-900">Recorded Payments</h2>
+      </div>
+      {% if settlements %}
+        <div class="divide-y divide-slate-100">
+          {% for stl in settlements %}
+            <div class="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/70 transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-900 truncate">
+                    {{ stl.payer.profile.display_name }} paid {{ stl.receiver.profile.display_name }}
+                  </p>
+                  <p class="text-xs text-slate-500">
+                    {{ stl.payment_date|date:"M d, Y" }} &middot; {{ stl.get_payment_method_display }}
+                    {% if stl.group %}&middot; <a href="{% url 'expenses:group_detail' stl.group_id %}" class="text-indigo-600 hover:underline">{{ stl.group.name }}</a>{% endif %}
+                    {% if stl.notes %}&middot; {{ stl.notes }}{% endif %}
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="text-sm font-semibold tabular-nums text-emerald-600">{{ stl.amount|money:currency_symbol }}</span>
+                <form method="post" action="{% url 'expenses:settlement_delete' stl.id %}"
+                      data-confirm-title="Delete settlement"
+                      data-confirm="Remove this recorded payment? Balances will revert accordingly."
+                      data-confirm-btn="Delete">
+                  {% csrf_token %}
+                  <button type="submit" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50" title="Remove">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="px-6 py-12 text-center text-xs text-slate-500">
+          No settlements recorded yet.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

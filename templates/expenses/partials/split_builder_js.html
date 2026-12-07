@@ -1,0 +1,264 @@
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const usersMeta = {{ users_meta_json|safe }};
+  const groupMembers = {{ group_members_json|safe }};
+  const initialSelected = new Set({{ selected_ids_json|safe }});
+  const enteredValues = {{ entered_values_json|safe }};
+  const currency = "{{ currency_symbol|escapejs }}";
+
+  const groupSelect = document.getElementById('id_group');
+  const paidBySelect = document.getElementById('id_paid_by');
+  const amountInput = document.getElementById('id_amount');
+  const splitTypeSelect = document.getElementById('id_split_type');
+  const participantsContainer = document.getElementById('participants-container');
+  const splitSummary = document.getElementById('split-live-summary');
+  const selectAllBtn = document.getElementById('select-all-participants');
+
+  if (!participantsContainer || !splitTypeSelect) return;
+
+  const usersById = {};
+  usersMeta.forEach(u => { usersById[u.id] = u; });
+
+  let currentValues = Object.assign({}, enteredValues);
+  let selectedSet = new Set(initialSelected);
+
+  function getEligibleIds() {
+    const gid = groupSelect ? (groupSelect.value || '') : '';
+    return groupMembers[gid] || groupMembers[''] || [];
+  }
+
+  function syncPaidByOptions(eligibleIds) {
+    if (!paidBySelect) return;
+    const prevVal = paidBySelect.value;
+    paidBySelect.innerHTML = '';
+    eligibleIds.forEach(uid => {
+      const u = usersById[uid];
+      if (!u) return;
+      const opt = document.createElement('option');
+      opt.value = String(uid);
+      opt.textContent = u.display_name + ' (@' + u.username + ')';
+      paidBySelect.appendChild(opt);
+    });
+    if (eligibleIds.includes(Number(prevVal))) {
+      paidBySelect.value = prevVal;
+    } else if (eligibleIds.length > 0) {
+      paidBySelect.value = String(eligibleIds[0]);
+    }
+  }
+
+  function syncSplitTabsUI() {
+    const activeType = splitTypeSelect.value;
+    document.querySelectorAll('[data-split-tab]').forEach(btn => {
+      const isMatch = btn.getAttribute('data-split-tab') === activeType;
+      btn.className = isMatch
+        ? 'flex-1 rounded-lg px-3 py-2 text-xs font-semibold bg-[#0B1120] text-white shadow-xs transition cursor-pointer'
+        : 'flex-1 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer';
+    });
+  }
+
+  function updateSummary() {
+    if (!splitSummary) return;
+    const total = parseFloat(amountInput ? amountInput.value : '0') || 0;
+    const splitType = splitTypeSelect.value;
+    const checkedIds = Array.from(participantsContainer.querySelectorAll('input[name="participant_ids"]:checked')).map(el => Number(el.value));
+
+    if (checkedIds.length === 0) {
+      splitSummary.innerHTML = '<span class="text-amber-600 font-medium">Select at least one participant.</span>';
+      return;
+    }
+
+    if (splitType === 'equal') {
+      const perPerson = total > 0 ? (total / checkedIds.length) : 0;
+      splitSummary.innerHTML = '<span class="text-slate-600">Split equally across <strong>' + checkedIds.length + '</strong> people &middot; ~<strong class="tabular-nums">' + currency + perPerson.toFixed(2) + '</strong> each</span>';
+      checkedIds.forEach(uid => {
+        const preview = participantsContainer.querySelector('[data-preview-for="' + uid + '"]');
+        if (preview) preview.textContent = currency + perPerson.toFixed(2);
+      });
+    } else if (splitType === 'exact') {
+      let sum = 0;
+      checkedIds.forEach(uid => {
+        sum += parseFloat(currentValues[String(uid)] || '0') || 0;
+      });
+      const diff = total - sum;
+      const ok = Math.abs(diff) < 0.005 && total > 0;
+      splitSummary.innerHTML = ok
+        ? '<span class="text-emerald-600 font-medium tabular-nums">Allocated ' + currency + sum.toFixed(2) + ' of ' + currency + total.toFixed(2) + ' (Exact match)</span>'
+        : '<span class="text-rose-600 font-medium tabular-nums">Allocated ' + currency + sum.toFixed(2) + ' / ' + currency + total.toFixed(2) + ' (' + (diff >= 0 ? '+' : '') + diff.toFixed(2) + ' remaining)</span>';
+    } else if (splitType === 'percentage') {
+      let sum = 0;
+      checkedIds.forEach(uid => {
+        sum += parseFloat(currentValues[String(uid)] || '0') || 0;
+      });
+      const ok = Math.abs(100 - sum) < 0.005;
+      splitSummary.innerHTML = ok
+        ? '<span class="text-emerald-600 font-medium tabular-nums">Total: 100.00% allocated</span>'
+        : '<span class="text-rose-600 font-medium tabular-nums">Total: ' + sum.toFixed(2) + '% / 100.00%</span>';
+      checkedIds.forEach(uid => {
+        const pct = parseFloat(currentValues[String(uid)] || '0') || 0;
+        const preview = participantsContainer.querySelector('[data-preview-for="' + uid + '"]');
+        if (preview) preview.textContent = currency + ((total * pct) / 100).toFixed(2);
+      });
+    } else if (splitType === 'shares') {
+      let sum = 0;
+      checkedIds.forEach(uid => {
+        sum += parseFloat(currentValues[String(uid)] || '0') || 0;
+      });
+      splitSummary.innerHTML = sum > 0
+        ? '<span class="text-slate-600 tabular-nums">Total shares: <strong>' + sum + '</strong></span>'
+        : '<span class="text-rose-600 font-medium">Enter positive shares for participants.</span>';
+      checkedIds.forEach(uid => {
+        const sh = parseFloat(currentValues[String(uid)] || '0') || 0;
+        const amt = sum > 0 ? (total * sh) / sum : 0;
+        const preview = participantsContainer.querySelector('[data-preview-for="' + uid + '"]');
+        if (preview) preview.textContent = currency + amt.toFixed(2);
+      });
+    }
+  }
+
+  function renderParticipants(eligibleIds) {
+    const splitType = splitTypeSelect.value;
+    participantsContainer.innerHTML = '';
+
+    if (eligibleIds.length === 0) {
+      participantsContainer.innerHTML = '<p class="text-xs text-slate-500 py-2">No eligible participants available. Add friends or select a group.</p>';
+      updateSummary();
+      return;
+    }
+
+    eligibleIds.forEach(uid => {
+      const u = usersById[uid];
+      if (!u) return;
+      const isChecked = selectedSet.has(uid);
+      const val = currentValues[String(uid)] !== undefined ? currentValues[String(uid)] : (splitType === 'shares' ? '1' : '');
+
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 px-3.5 py-2.5 bg-white hover:border-slate-300 transition';
+
+      const left = document.createElement('label');
+      left.className = 'flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.name = 'participant_ids';
+      cb.value = String(uid);
+      cb.checked = isChecked;
+      cb.className = 'rounded border-slate-300 text-indigo-600 focus:ring-indigo-500';
+      cb.addEventListener('change', function () {
+        if (cb.checked) selectedSet.add(uid);
+        else selectedSet.delete(uid);
+        renderParticipants(getEligibleIds());
+      });
+
+      const avatar = document.createElement('span');
+      avatar.className = 'w-7 h-7 rounded-full bg-slate-900 text-white text-[11px] font-semibold flex items-center justify-center shrink-0';
+      avatar.textContent = u.initials;
+
+      const nameWrap = document.createElement('span');
+      nameWrap.className = 'min-w-0';
+      nameWrap.innerHTML = '<span class="block text-xs font-medium text-slate-900 truncate">' + u.display_name + '</span>' +
+        '<span class="block text-[11px] text-slate-400 truncate">@' + u.username + '</span>';
+
+      left.appendChild(cb);
+      left.appendChild(avatar);
+      left.appendChild(nameWrap);
+      row.appendChild(left);
+
+      const right = document.createElement('div');
+      right.className = 'flex items-center gap-2 shrink-0';
+
+      if (splitType === 'equal') {
+        const prev = document.createElement('span');
+        prev.setAttribute('data-preview-for', String(uid));
+        prev.className = 'text-xs font-semibold tabular-nums text-slate-700';
+        prev.textContent = isChecked ? (currency + '0.00') : 'Excluded';
+        if (!isChecked) prev.className = 'text-xs text-slate-400';
+        right.appendChild(prev);
+      } else {
+        if (splitType === 'percentage' || splitType === 'shares') {
+          const prev = document.createElement('span');
+          prev.setAttribute('data-preview-for', String(uid));
+          prev.className = 'text-[11px] tabular-nums text-slate-400 w-16 text-right hidden sm:inline';
+          right.appendChild(prev);
+        }
+        const suffix = splitType === 'exact' ? currency : (splitType === 'percentage' ? '%' : 'sh');
+        const inputWrap = document.createElement('div');
+        inputWrap.className = 'relative flex items-center';
+
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.step = splitType === 'shares' ? '0.5' : '0.01';
+        inp.min = '0';
+        inp.name = 'split_value_' + uid;
+        inp.value = val;
+        inp.disabled = !isChecked;
+        inp.placeholder = splitType === 'shares' ? '1' : '0.00';
+        inp.className = 'w-24 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-right tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400';
+        inp.addEventListener('input', function () {
+          currentValues[String(uid)] = inp.value;
+          updateSummary();
+        });
+
+        const unit = document.createElement('span');
+        unit.className = 'ml-1.5 text-[11px] font-medium text-slate-500 w-4';
+        unit.textContent = suffix;
+
+        inputWrap.appendChild(inp);
+        inputWrap.appendChild(unit);
+        right.appendChild(inputWrap);
+      }
+
+      row.appendChild(right);
+      participantsContainer.appendChild(row);
+    });
+
+    updateSummary();
+  }
+
+  if (groupSelect) {
+    groupSelect.addEventListener('change', function () {
+      const eligible = getEligibleIds();
+      // When switching to a group, default-select all members of that group
+      if (groupSelect.value) {
+        selectedSet = new Set(eligible);
+      }
+      syncPaidByOptions(eligible);
+      renderParticipants(eligible);
+    });
+  }
+
+  document.querySelectorAll('[data-split-tab]').forEach(btn => {
+    btn.addEventListener('click', function () {
+      splitTypeSelect.value = btn.getAttribute('data-split-tab');
+      syncSplitTabsUI();
+      renderParticipants(getEligibleIds());
+    });
+  });
+
+  if (splitTypeSelect) {
+    splitTypeSelect.addEventListener('change', function () {
+      syncSplitTabsUI();
+      renderParticipants(getEligibleIds());
+    });
+  }
+
+  if (amountInput) {
+    amountInput.addEventListener('input', updateSummary);
+  }
+
+  if (selectAllBtn) {
+    selectAllBtn.addEventListener('click', function () {
+      const eligible = getEligibleIds();
+      const allSelected = eligible.every(id => selectedSet.has(id));
+      if (allSelected) selectedSet.clear();
+      else eligible.forEach(id => selectedSet.add(id));
+      renderParticipants(eligible);
+    });
+  }
+
+  // Initial setup
+  const initialEligible = getEligibleIds();
+  syncPaidByOptions(initialEligible);
+  syncSplitTabsUI();
+  renderParticipants(initialEligible);
+});
+</script>

@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load money_tags %}
+{% block title %}{{ friend.profile.display_name }} &middot; Friends &middot; SplitMate{% endblock %}
+{% block page_title %}{{ friend.profile.display_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <a href="{% url 'accounts:friends' %}" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900">
+    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Friends
+  </a>
+  <div class="flex flex-wrap items-center gap-2">
+    <a href="{% url 'expenses:expense_create' %}?friend={{ friend.id }}"
+       class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3.5 py-2 transition">
+      <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Expense
+    </a>
+    <a href="{% url 'expenses:settlement_create' %}?friend={{ friend.id }}"
+       class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3.5 py-2 transition">
+      <i data-lucide="handshake" class="w-3.5 h-3.5"></i> Settle Up
+    </a>
+    {% if is_friend %}
+      <form method="post" action="{% url 'accounts:remove_friend' friend.id %}"
+            data-confirm-title="Remove friend"
+            data-confirm="Remove {{ friend.profile.display_name }} from your friends list? Existing expense records will be kept."
+            data-confirm-btn="Remove">
+        {% csrf_token %}
+        <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-medium px-3 py-2 transition">
+          <i data-lucide="user-minus" class="w-3.5 h-3.5"></i> Remove
+        </button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+  <!-- Balance Summary Card -->
+  <div class="lg:col-span-4 space-y-5">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] p-6">
+      <div class="flex items-center gap-3.5">
+        {% include 'partials/avatar.html' with target_user=friend size='lg' %}
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">{{ friend.profile.display_name }}</h2>
+          <p class="text-xs text-slate-500">@{{ friend.username }}</p>
+        </div>
+      </div>
+
+      <div class="mt-6 pt-5 border-t border-slate-100">
+        <p class="text-xs font-medium text-slate-500">Overall Net Balance</p>
+        {% if breakdown.total_balance > 0 %}
+          <p class="mt-1 text-2xl font-bold tabular-nums text-emerald-600">
+            {{ friend.profile.display_name }} owes you {{ breakdown.total_balance|abs_money:currency_symbol }}
+          </p>
+        {% elif breakdown.total_balance < 0 %}
+          <p class="mt-1 text-2xl font-bold tabular-nums text-rose-600">
+            You owe {{ breakdown.total_balance|abs_money:currency_symbol }}
+          </p>
+        {% else %}
+          <p class="mt-1 text-xl font-semibold text-slate-700">All settled up</p>
+        {% endif %}
+      </div>
+
+      <div class="mt-5 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
+          <span class="text-slate-500">Direct (non-group)</span>
+          <span class="font-semibold tabular-nums {% if breakdown.direct_balance > 0 %}text-emerald-600{% elif breakdown.direct_balance < 0 %}text-rose-600{% else %}text-slate-600{% endif %}">
+            {% if breakdown.direct_balance > 0 %}+{% endif %}{{ breakdown.direct_balance|money:currency_symbol }}
+          </span>
+        </div>
+        {% for item in breakdown.group_items %}
+          <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
+            <a href="{% url 'expenses:group_detail' item.group.id %}" class="text-indigo-600 hover:underline truncate">{{ item.group.name }}</a>
+            <span class="font-semibold tabular-nums {% if item.balance > 0 %}text-emerald-600{% else %}text-rose-600{% endif %}">
+              {% if item.balance > 0 %}+{% endif %}{{ item.balance|money:currency_symbol }}
+            </span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared History Timeline -->
+  <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100">
+      <h3 class="text-sm font-semibold text-slate-900">Shared Transaction History</h3>
+    </div>
+
+    {% if timeline %}
+      <div class="divide-y divide-slate-100">
+        {% for item in timeline %}
+          {% if item.kind == 'expense' %}
+            <a href="{% url 'expenses:expense_detail' item.obj.id %}" class="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/70 transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 {{ item.obj.category_meta.bg }}">
+                  <i data-lucide="{{ item.obj.category_meta.icon }}" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-900 truncate">{{ item.obj.title }}</p>
+                  <p class="text-xs text-slate-500">
+                    {{ item.date|date:"M d, Y" }} &middot; {{ item.obj.paid_by.profile.display_name }} paid {{ item.obj.amount|money:currency_symbol }}
+                    {% if item.obj.group %}&middot; <span class="text-indigo-600">{{ item.obj.group.name }}</span>{% endif %}
+                  </p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                {% if item.impact > 0 %}
+                  <p class="text-[11px] text-emerald-600">you lent</p>
+                  <p class="text-sm font-semibold tabular-nums text-emerald-600">{{ item.impact|abs_money:currency_symbol }}</p>
+                {% elif item.impact < 0 %}
+                  <p class="text-[11px] text-rose-600">you borrowed</p>
+                  <p class="text-sm font-semibold tabular-nums text-rose-600">{{ item.impact|abs_money:currency_symbol }}</p>
+                {% else %}
+                  <span class="text-xs text-slate-400">No balance</span>
+                {% endif %}
+              </div>
+            </a>
+          {% else %}
+            <div class="px-5 py-3.5 flex items-center justify-between gap-4 bg-emerald-50/30">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="handshake" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-slate-900">
+                    {{ item.obj.payer.profile.display_name }} paid {{ item.obj.receiver.profile.display_name }}
+                  </p>
+                  <p class="text-xs text-slate-500">
+                    {{ item.date|date:"M d, Y" }} &middot; {{ item.obj.get_payment_method_display }}
+                    {% if item.obj.group %}&middot; {{ item.obj.group.name }}{% endif %}
+                  </p>
+                </div>
+              </div>
+              <p class="text-sm font-semibold tabular-nums text-emerald-700 shrink-0">{{ item.obj.amount|money:currency_symbol }}</p>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="px-6 py-12 text-center text-xs text-slate-500">
+        No shared expenses or settlements with {{ friend.profile.display_name }} yet.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
